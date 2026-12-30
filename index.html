@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Dosya atölyesi</title>
+<meta name="description" content="PDF, Word, Excel ve PowerPoint dosyalarını tarayıcında aç, düzenle ve dönüştür. Dosyaların cihazından çıkmaz.">
+<meta name="theme-color" content="#c8371e">
+<meta name="apple-mobile-web-app-title" content="Dosya Atölyesi">
+<link rel="icon" href="simge-192.png">
+<link rel="apple-touch-icon" href="simge-dolu-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="yazi/yazi.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<input type="file" id="file" multiple hidden>
+<input type="file" id="camfile" accept="image/*" capture="environment" hidden>
+<input type="file" id="imgfile" accept="image/*,.heic,.heif,.tif,.tiff" hidden>
+
+<main id="start">
+  <section>
+    <div class="words">
+      <h1>Dosyanı aç, düzenle, dönüştür</h1>
+      <p>PDF, Word, Excel, PowerPoint ve resim dosyalarını aç. Dosyaların cihazından çıkmaz.</p>
+      <div class="row"><button class="big" id="pick">Dosya seç</button><button class="big ghost" id="cam">Fotoğraf çek</button><button class="big ghost" id="newword">Boş Word belgesi</button><button class="big ghost" id="sample">Örnekle dene</button><button class="big ghost" id="install" hidden>Bilgisayara kur</button></div>
+      <p class="fine" id="droptip">Dosyaları buraya sürükleyip bırakabilirsin.</p>
+    </div>
+    <svg viewBox="0 0 520 420" aria-hidden="true">
+      <g transform="rotate(-11 150 260)"><path d="M62 92h170l46 46v230H62z" fill="#d9d4cc"/><path d="M232 92v46h46z" fill="#b4ada2"/><path d="M84 330l58-88 42 54 26-30 46 64z" fill="#8f877b"/><circle cx="206" cy="206" r="20" fill="#f7f5f1"/><text x="84" y="142" font-size="30">XLSX</text></g>
+      <g transform="rotate(9 370 250)"><path d="M268 74h170l46 46v230H268z" fill="#efece6"/><path d="M438 74v46h46z" fill="#c9c3b8"/><text x="290" y="126" font-size="30">DOCX</text><path d="M290 160h172v150H290z" fill="#171513"/><path d="M290 310l70-90 40 48 24-24 38 66z" fill="#c8371e"/></g>
+      <g><path d="M160 34h176l50 50v292H160z" fill="#fff"/><path d="M336 34v50h50z" fill="#d9d4cc"/><text x="184" y="92" font-size="38">PDF</text><g fill="#171513"><path d="M184 128h170v8H184zM184 152h150v8H184zM184 176h170v8H184zM184 200h110v8H184z"/></g><path d="M180 224h178v26H180z" fill="#ffd84a"/><path d="M184 233h150v8H184z" fill="#171513"/><path d="M196 334c22-44 36-52 34-28-2 20-12 34-4 32 12-4 20-36 30-34 8 2-6 30 6 30 12-2 16-24 26-22 8 2 0 18 12 18 14-2 24-12 46-14" fill="none" stroke="#1d3fbf" stroke-width="5" stroke-linecap="round"/><path d="M184 352h170v3H184z" fill="#b4ada2"/></g>
+    </svg>
+  </section>
+  <div id="tiles"></div>
+</main>
+
+<div id="work" hidden>
+  <header>
+    <button id="add" data-i="plus">Dosya ekle</button>
+    <button id="undo" data-i="undo" class="ico" aria-label="Geri al" title="Geri al"></button>
+    <button id="redo" data-i="redo" class="ico" aria-label="Yinele" title="Yinele"></button>
+    <label class="range"><span>Sayfa seç</span><input id="range" inputmode="text" autocomplete="off" placeholder="1-3, 6"></label>
+    <button id="all">Tümünü seç</button>
+    <button id="more" data-i="tools">Araçlar</button>
+    <button id="clear">Kapat</button>
+    <button id="export" class="main">Kaydet / dönüştür</button>
+  </header>
+  <p id="hint">Sayfaya dokununca seçilir, sürükleyince yeri değişir (telefonda basılı tut). Yazı ve imza için sayfanın altındaki Düzenle’ye bas.</p>
+  <div id="scroll"><div id="grid" role="list"></div></div>
+  <nav id="selbar" hidden aria-label="Seçili sayfalar">
+    <b id="selcount"></b>
+    <button data-act="left" data-i="left">Öne al</button>
+    <button data-act="right" data-i="right">Sona al</button>
+    <button data-act="ccw" data-i="undo">Sola döndür</button>
+    <button data-act="cw" data-i="redo">Sağa döndür</button>
+    <button data-act="dup" data-i="dup">Çoğalt</button>
+    <button data-act="del" data-i="del">Sil</button>
+    <button data-act="save" class="main">Seçileni kaydet</button>
+  </nav>
+</div>
+
+<div id="editor" hidden>
+  <header>
+    <button id="edone" class="main">Bitti</button>
+    <button id="eundo" data-i="undo" class="ico" aria-label="Geri al" title="Geri al"></button>
+    <button id="eredo" data-i="redo" class="ico" aria-label="Yinele" title="Yinele"></button>
+    <span class="sp"></span>
+    <button id="eprev" data-i="left" class="ico" aria-label="Önceki sayfa"></button><span id="epos"></span><button id="enext" data-i="right" class="ico" aria-label="Sonraki sayfa"></button>
+    <span class="sp"></span>
+    <button id="zout" data-i="minus" class="ico" aria-label="Uzaklaştır"></button><button id="zin" data-i="plus" class="ico" aria-label="Yakınlaştır"></button>
+  </header>
+  <div id="stagewrap"><div id="stage"><canvas id="cv"></canvas><div id="layer"></div></div></div>
+  <div id="props" hidden></div>
+  <p id="etip" role="status"></p>
+  <nav id="tools" aria-label="Düzenleme araçları">
+    <button data-tool="text" data-i="text">Yazı ekle</button>
+    <button data-tool="replace" data-i="edit">Yazıyı değiştir</button>
+    <button data-tool="sign" data-i="sign">İmza</button>
+    <button data-tool="image" data-i="img">Resim</button>
+    <button data-tool="mark" data-i="mark">Vurgula</button>
+    <button data-tool="cover" data-i="cover">Gizle</button>
+    <button data-tool="pen" data-i="pen">Kalem</button>
+    <button data-tool="shape" data-i="shape">Şekil</button>
+    <button data-tool="form" data-i="form">Form doldur</button>
+    <button data-tool="crop" data-i="crop">Kırp</button>
+  </nav>
+</div>
+
+<div id="office" hidden>
+  <header><button id="offclose">Kapat</button><button id="offname" title="Adını değiştir"></button><button id="offsave" class="main">Kaydet / dönüştür</button></header>
+  <div id="officehost"></div>
+</div>
+
+<dialog id="dexport"><form method="dialog" id="fexport">
+  <h2>Kaydet veya dönüştür</h2>
+  <div id="opts">
+    <fieldset id="kinds"></fieldset>
+    <label class="f" id="wscope">Hangi sayfalar?<select id="scope"><option value="all">Tüm sayfalar</option><option value="sel">Seçili sayfalar</option></select></label>
+    <div id="wsplit"><label class="f">Nasıl bölünsün?<select id="splitby"><option value="n">Belirli sayıda sayfada bir</option><option value="r">Yazdığım aralıklara göre</option></select></label>
+      <label class="f" id="wn">Kaç sayfada bir?<input id="splitn" type="number" min="1" value="1"></label>
+      <label class="f" id="wr">Aralıklar (her biri ayrı dosya)<input id="splitr" placeholder="1-3, 4-7, 8" autocomplete="off"></label></div>
+    <label class="f" id="wq">Kalite<select id="quality"><option value="150">Normal (150 dpi)</option><option value="300">Yüksek (300 dpi)</option></select></label>
+    <div id="wpdf"><label class="f">Dosya boyutu<select id="small"><option value="no">Olduğu gibi</option><option value="mid">Küçült (resimler hâlâ net)</option><option value="max">Çok küçült (resimler bulanıklaşabilir)</option></select></label>
+      <label class="f" id="wpaper">Kâğıt<select id="paper"><option value="same">Olduğu gibi</option><option value="a4">Her sayfayı A4’e sığdır</option></select></label>
+      <label class="f">Şifre (istersen)<input id="pw" type="password" autocomplete="new-password" placeholder="Boş bırakırsan şifresiz olur"></label></div>
+    <label class="f">Dosya adı<input id="fname" autocomplete="off"></label>
+  </div>
+  <p id="xmsg" role="status"></p>
+  <div class="row end"><button type="button" id="xcancel">Vazgeç</button><button type="button" id="xopen" hidden>Burada aç ve düzenle</button><button type="submit" class="main" id="xgo">Hazırla</button></div>
+</form></dialog>
+
+<dialog id="dsign"><h2>İmzanı çiz</h2><canvas id="pad" width="900" height="380"></canvas>
+  <div class="row"><span id="inks"></span><button type="button" id="padclear">Temizle</button></div>
+  <label class="chk"><input type="checkbox" id="keepsign">Bu cihazda hatırla</label>
+  <div class="row end"><button type="button" id="padcancel">Vazgeç</button><button type="button" id="padlast" hidden>Kayıtlı imzamı kullan</button><button type="button" class="main" id="padok">Ekle</button></div></dialog>
+
+<dialog id="dask"><form method="dialog" id="fask"><h2 id="askh"></h2><p id="askp"></p><div id="askf"></div><div class="row end"><button type="button" id="askno">Vazgeç</button><button class="main" id="askyes">Tamam</button></div></form></dialog>
+
+<dialog id="dmenu"><h2>Araçlar</h2><p id="menuwho"></p><div id="menu"></div><div class="row end"><button type="button" id="menuno">Kapat</button></div></dialog>
+<dialog id="ddiff"><h2>Farklar</h2><p id="diffsum"></p><div id="diff"></div><div class="row end"><button type="button" id="diffok">Kapat</button></div></dialog>
+
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+<script type="module" src="pwa.js"></script>
+</body>
+</html>
